@@ -629,7 +629,8 @@ export function eraseFromPolylineShape(shape, mouseX, mouseY, radius = 10) {
     const dist = pointToSegmentDistance(mouseX, mouseY, p1.x, p1.y, p2.x, p2.y);
 
     if (dist > radius) {
-      current.push(p1);
+      if (current.length === 0) current.push(p1);
+      current.push(p2);
     } else {
       modified = true;
       if (current.length >= 2) {
@@ -643,15 +644,12 @@ export function eraseFromPolylineShape(shape, mouseX, mouseY, radius = 10) {
     }
   }
 
-  if (current.length >= 1) {
-    current.push(pts[pts.length - 1]);
-    if (current.length >= 2) {
-      segments.push({
-        ...shape,
-        id: modified ? generateId('pencil') : shape.id,
-        points: current,
-      });
-    }
+  if (current.length >= 2) {
+    segments.push({
+      ...shape,
+      id: modified ? generateId('pencil') : shape.id,
+      points: current,
+    });
   }
 
   return modified ? segments : [shape];

@@ -316,6 +316,7 @@ export default function CanvasWorkspace({
 
       if (active.mode === 'drawShape') {
         const snapped = maybeSnap(docPt);
+        active.currentPt = snapped;
         setShapeDraft({
           tool: active.tool,
           start: active.startPt,
@@ -326,15 +327,13 @@ export default function CanvasWorkspace({
       }
 
       if (active.mode === 'pencil') {
-        setPencilPoints((prev) => {
-          const last = prev[prev.length - 1];
-          if (!last || Math.hypot(docPt.x - last.x, docPt.y - last.y) > 2) {
-            const next = [...prev, { x: roundNum(docPt.x), y: roundNum(docPt.y) }];
-            active.points = next;
-            return next;
-          }
-          return prev;
-        });
+        const pts = active.points || [];
+        const last = pts[pts.length - 1];
+        if (!last || Math.hypot(docPt.x - last.x, docPt.y - last.y) > 2) {
+          const next = [...pts, { x: roundNum(docPt.x), y: roundNum(docPt.y) }];
+          active.points = next;
+          setPencilPoints(next);
+        }
         return;
       }
 
@@ -348,12 +347,14 @@ export default function CanvasWorkspace({
       }
 
       if (active.mode === 'marquee') {
-        setMarquee({
+        const box = {
           x: Math.min(active.startDocPt.x, docPt.x),
           y: Math.min(active.startDocPt.y, docPt.y),
           width: Math.abs(docPt.x - active.startDocPt.x),
           height: Math.abs(docPt.y - active.startDocPt.y),
-        });
+        };
+        active.box = box;
+        setMarquee(box);
       }
     };
 
@@ -372,56 +373,54 @@ export default function CanvasWorkspace({
       ) {
         dispatch({ type: 'COMMIT_SHAPES_SNAPSHOT', baselineShapes: active.baselineShapes });
       } else if (active.mode === 'drawShape') {
-        setShapeDraft((draft) => {
-          const endPt = draft?.current || active.startPt;
-          const dx = endPt.x - active.startPt.x;
-          const dy = endPt.y - active.startPt.y;
-          const dragged = Math.hypot(dx, dy) > 6;
+        const endPt = active.currentPt || active.startPt;
+        const dx = endPt.x - active.startPt.x;
+        const dy = endPt.y - active.startPt.y;
+        const dragged = Math.hypot(dx, dy) > 6;
 
-          let newShape = null;
-          if (active.tool === 'line') {
+        let newShape = null;
+        if (active.tool === 'line') {
+          newShape = createShape(
+            'line',
+            dragged
+              ? { x1: active.startPt.x, y1: active.startPt.y, x2: endPt.x, y2: endPt.y }
+              : { x1: active.startPt.x, y1: active.startPt.y, x2: active.startPt.x + 120, y2: active.startPt.y },
+            toolDefaults,
+          );
+        } else {
+          const x = dragged ? Math.min(active.startPt.x, endPt.x) : active.startPt.x - 45;
+          const y = dragged ? Math.min(active.startPt.y, endPt.y) : active.startPt.y - 35;
+          const rawW = dragged ? Math.abs(dx) : active.tool === 'rectangle' ? 120 : 80;
+          const rawH = dragged ? Math.abs(dy) : active.tool === 'rectangle' ? 72 : 80;
+          const side = Math.max(rawW, rawH);
+
+          if (active.tool === 'rectangle') {
+            newShape = createShape('rectangle', { x, y, width: rawW, height: rawH }, toolDefaults);
+          } else if (active.tool === 'square') {
+            newShape = createShape('square', { x, y, width: side, height: side }, toolDefaults);
+          } else if (active.tool === 'triangle') {
+            newShape = createShape('triangle', { x, y, width: rawW, height: rawH }, toolDefaults);
+          } else if (active.tool === 'circle') {
+            const r = Math.max(8, side / 2);
+            newShape = createShape('circle', { cx: x + r, cy: y + r, r }, toolDefaults);
+          } else if (active.tool === 'ellipse') {
+            const rx = Math.max(8, rawW / 2);
+            const ry = Math.max(8, rawH / 2);
+            newShape = createShape('ellipse', { cx: x + rx, cy: y + ry, rx, ry }, toolDefaults);
+          } else if (active.tool === 'polygon') {
+            const r = Math.max(10, side / 2);
             newShape = createShape(
-              'line',
-              dragged
-                ? { x1: active.startPt.x, y1: active.startPt.y, x2: endPt.x, y2: endPt.y }
-                : { x1: active.startPt.x, y1: active.startPt.y, x2: active.startPt.x + 120, y2: active.startPt.y },
+              'polygon',
+              { cx: x + r, cy: y + r, r, sides: toolDefaults.polygonSides || 6 },
               toolDefaults,
             );
-          } else {
-            const x = dragged ? Math.min(active.startPt.x, endPt.x) : active.startPt.x - 45;
-            const y = dragged ? Math.min(active.startPt.y, endPt.y) : active.startPt.y - 35;
-            const rawW = dragged ? Math.abs(dx) : active.tool === 'rectangle' ? 120 : 80;
-            const rawH = dragged ? Math.abs(dy) : active.tool === 'rectangle' ? 72 : 80;
-            const side = Math.max(rawW, rawH);
-
-            if (active.tool === 'rectangle') {
-              newShape = createShape('rectangle', { x, y, width: rawW, height: rawH }, toolDefaults);
-            } else if (active.tool === 'square') {
-              newShape = createShape('square', { x, y, width: side, height: side }, toolDefaults);
-            } else if (active.tool === 'triangle') {
-              newShape = createShape('triangle', { x, y, width: rawW, height: rawH }, toolDefaults);
-            } else if (active.tool === 'circle') {
-              const r = Math.max(8, side / 2);
-              newShape = createShape('circle', { cx: x + r, cy: y + r, r }, toolDefaults);
-            } else if (active.tool === 'ellipse') {
-              const rx = Math.max(8, rawW / 2);
-              const ry = Math.max(8, rawH / 2);
-              newShape = createShape('ellipse', { cx: x + rx, cy: y + ry, rx, ry }, toolDefaults);
-            } else if (active.tool === 'polygon') {
-              const r = Math.max(10, side / 2);
-              newShape = createShape(
-                'polygon',
-                { cx: x + r, cy: y + r, r, sides: toolDefaults.polygonSides || 6 },
-                toolDefaults,
-              );
-            }
           }
+        }
 
-          if (newShape) {
-            dispatch({ type: 'ADD_SHAPE', shape: newShape });
-          }
-          return null;
-        });
+        setShapeDraft(null);
+        if (newShape) {
+          dispatch({ type: 'ADD_SHAPE', shape: newShape });
+        }
       } else if (active.mode === 'pencil') {
         const pts = active.points || [];
         if (pts.length >= 2) {
@@ -430,29 +429,28 @@ export default function CanvasWorkspace({
         }
         setPencilPoints([]);
       } else if (active.mode === 'marquee') {
-        setMarquee((box) => {
-          if (box && (box.width > 4 || box.height > 4)) {
-            const matched = shapes
-              .filter((s) => s.visible !== false && !s.locked)
-              .filter((s) => {
-                const b = getShapeBounds(s);
-                return (
-                  b.x < box.x + box.width &&
-                  b.x + b.width > box.x &&
-                  b.y < box.y + box.height &&
-                  b.y + b.height > box.y
-                );
-              })
-              .map((s) => s.id);
-            dispatch({
-              type: 'SET_SELECTION',
-              ids: active.shiftKey ? Array.from(new Set([...selectedIds, ...matched])) : matched,
-            });
-          } else if (!active.shiftKey) {
-            dispatch({ type: 'SET_SELECTION', ids: [] });
-          }
-          return null;
-        });
+        const box = active.box;
+        setMarquee(null);
+        if (box && (box.width > 4 || box.height > 4)) {
+          const matched = shapes
+            .filter((s) => s.visible !== false && !s.locked)
+            .filter((s) => {
+              const b = getShapeBounds(s);
+              return (
+                b.x < box.x + box.width &&
+                b.x + b.width > box.x &&
+                b.y < box.y + box.height &&
+                b.y + b.height > box.y
+              );
+            })
+            .map((s) => s.id);
+          dispatch({
+            type: 'SET_SELECTION',
+            ids: active.shiftKey ? Array.from(new Set([...selectedIds, ...matched])) : matched,
+          });
+        } else if (!active.shiftKey) {
+          dispatch({ type: 'SET_SELECTION', ids: [] });
+        }
       }
     };
 

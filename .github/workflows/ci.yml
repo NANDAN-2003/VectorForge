@@ -1,0 +1,45 @@
+name: VectorForge CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        run: npm --prefix server ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run frontend unit & component tests
+        run: npm test
+
+      - name: Run backend API, Auth, IDOR & SVG security tests
+        run: npm run test:server
+
+      - name: Verify production frontend build
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+
+      - name: Run Playwright E2E suite
+        run: npm run test:e2e

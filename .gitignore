@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Test & env artifacts
+.env
+server/node_modules
+playwright-report
+test-results

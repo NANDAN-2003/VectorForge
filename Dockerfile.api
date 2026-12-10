@@ -1,0 +1,14 @@
+FROM node:20-alpine
+
+WORKDIR /app/server
+
+COPY server/package.json server/package-lock.json ./
+RUN npm ci --omit=dev
+
+COPY server/src ./src
+
+USER node
+
+EXPOSE 4000
+
+CMD ["sh", "-c", "node src/db/migrate.js && node src/index.js"]
