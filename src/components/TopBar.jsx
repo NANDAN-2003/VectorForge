@@ -31,6 +31,9 @@ export default function TopBar({
   onExportPng,
   onOpenProjects,
   onRequestClearCanvas,
+  user,
+  onOpenAuth,
+  onRetrySave,
 }) {
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState(projectName);
@@ -109,6 +112,16 @@ export default function TopBar({
         <span className={`vf-save-pill status-${saveStatus.tone}`} title={saveStatus.detail || saveStatus.label}>
           {saveStatus.label}
         </span>
+        {saveStatus.tone === 'error' && onRetrySave && (
+          <button
+            type="button"
+            className="vf-btn vf-btn-danger vf-btn-xs"
+            onClick={onRetrySave}
+            title="Retry saving project"
+          >
+            Retry
+          </button>
+        )}
       </div>
 
       <div className="vf-topbar-center">
@@ -240,6 +253,17 @@ export default function TopBar({
           aria-label="Clear Canvas"
         >
           <TrashIcon />
+        </button>
+
+        <div className="vf-sep" aria-hidden="true" />
+
+        <button
+          type="button"
+          className={`vf-btn ${user ? 'vf-btn-secondary' : 'vf-btn-ghost'}`}
+          onClick={onOpenAuth}
+          title={user ? `Signed in as ${user.email}` : 'Sign in or create account'}
+        >
+          <span>{user ? (user.display_name || user.email.split('@')[0]) : 'Sign In'}</span>
         </button>
       </div>
     </header>

@@ -1020,3 +1020,125 @@ textarea:focus-visible {
     border-top: 1px solid var(--vf-border);
   }
 }
+
+/* Auth, Account & Version History */
+.vf-alert {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.vf-alert.is-error {
+  background: var(--vf-danger-soft);
+  color: var(--vf-danger);
+  border: 1px solid #fecaca;
+}
+
+.vf-alert.is-info {
+  background: var(--vf-primary-soft);
+  color: var(--vf-primary);
+  border: 1px solid #bfdbfe;
+}
+
+.vf-auth-form,
+.vf-account-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vf-auth-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.vf-hr {
+  border: none;
+  border-top: 1px solid var(--vf-border);
+  margin: 6px 0;
+}
+
+.vf-audit-box {
+  margin-top: 6px;
+  border-top: 1px solid var(--vf-border);
+  padding-top: 8px;
+}
+
+.vf-audit-box ul {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vf-audit-box li {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--vf-text-muted);
+}
+
+.vf-snapshot-form {
+  display: flex;
+  gap: 6px;
+}
+
+.vf-snapshot-form input {
+  flex: 1;
+  border: 1px solid var(--vf-border-strong);
+  border-radius: 6px;
+  padding: 5px 8px;
+  min-width: 0;
+}
+
+.vf-version-preview {
+  border: 1px solid #bfdbfe;
+  background: var(--vf-primary-soft);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vf-version-preview-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.vf-version-preview-meta {
+  font-size: 11px;
+  color: var(--vf-text-muted);
+}
+
+.vf-version-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vf-version-item {
+  border: 1px solid var(--vf-border);
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--vf-bg-subtle);
+}
+
+.vf-version-title {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.vf-version-date {
+  font-size: 11px;
+  color: var(--vf-text-muted);
+}

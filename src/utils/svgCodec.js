@@ -30,6 +30,7 @@ const ALLOWED_SVG_TAGS = new Set([
 ]);
 
 const FORBIDDEN_SVG_TAGS = new Set([
+  'a',
   'script',
   'foreignobject',
   'iframe',

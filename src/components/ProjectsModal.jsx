@@ -5,6 +5,7 @@ export default function ProjectsModal({
   open,
   projects,
   activeProjectId,
+  isCloudMode = false,
   onClose,
   onSelectProject,
   onCreateProject,
@@ -19,9 +20,11 @@ export default function ProjectsModal({
     const q = search.trim().toLowerCase();
     const list = projects.filter((p) => !q || (p.name || '').toLowerCase().includes(q));
     return [...list].sort((a, b) => {
+      const aDate = new Date(a.updated_at || a.updatedAt);
+      const bDate = new Date(b.updated_at || b.updatedAt);
       if (sortBy === 'name_asc') return (a.name || '').localeCompare(b.name || '');
-      if (sortBy === 'updated_asc') return new Date(a.updatedAt) - new Date(b.updatedAt);
-      return new Date(b.updatedAt) - new Date(a.updatedAt);
+      if (sortBy === 'updated_asc') return aDate - bDate;
+      return bDate - aDate;
     });
   }, [projects, search, sortBy]);
 
@@ -39,8 +42,14 @@ export default function ProjectsModal({
       <div className="vf-modal vf-modal-lg" onClick={(e) => e.stopPropagation()}>
         <div className="vf-modal-header">
           <div>
-            <h2 id="projects-modal-title" className="vf-modal-title">Projects Workspace</h2>
-            <p className="vf-modal-subtitle">Create, search, duplicate, or switch vector designs</p>
+            <h2 id="projects-modal-title" className="vf-modal-title">
+              {isCloudMode ? 'Cloud Projects Dashboard' : 'Local Projects Workspace'}
+            </h2>
+            <p className="vf-modal-subtitle">
+              {isCloudMode
+                ? 'Synced with your PostgreSQL account'
+                : 'Stored locally in this browser — sign in to sync to cloud'}
+            </p>
           </div>
           <button type="button" className="vf-btn vf-btn-ghost" onClick={onClose} aria-label="Close">
             ✕
@@ -81,8 +90,10 @@ export default function ProjectsModal({
           ) : (
             filtered.map((proj) => {
               const isCurrent = proj.id === activeProjectId;
+              const doc = proj.document_data || proj.document;
+              const updatedTs = proj.updated_at || proj.updatedAt;
               const thumbDataUri = `data:image/svg+xml;utf8,${encodeURIComponent(
-                serializeDocumentToSvg(proj.document),
+                serializeDocumentToSvg(doc),
               )}`;
               return (
                 <div key={proj.id} className={`vf-project-card ${isCurrent ? 'is-current' : ''}`}>
@@ -97,7 +108,7 @@ export default function ProjectsModal({
                   <div className="vf-project-meta">
                     <div className="vf-project-title">{proj.name}</div>
                     <div className="vf-project-date">
-                      {new Date(proj.updatedAt).toLocaleString()}
+                      {new Date(updatedTs).toLocaleString()}
                     </div>
                   </div>
                   <div className="vf-project-card-actions">
