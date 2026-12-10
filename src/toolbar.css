@@ -1,0 +1,107 @@
+/* Main layout */
+*{
+   margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+
+}
+.app {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  margin: 0;
+}
+html,body {
+  height: 100%;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+   /* Window background */
+}
+body{
+  background-color: white;
+}
+
+/* Toolbar styling */
+.toolbar {
+  
+  width: 80px; /* or any width you prefer */
+  height: 100vh; /* full height */
+  background-color:  rgb(235, 227, 227); /* Toolbar background */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 10px;
+  padding: 10px 0;
+  border-right:1px solid black;
+  overflow-y: auto;
+  margin: 0;
+}
+
+/* Icon wrapper */
+.icon {
+  position: relative;
+  margin: 12px 0;
+  cursor: grab;
+}
+.icon img{
+  width: 60px;
+  height: 60px;
+}
+
+/* Circle image positioning */
+.circle-Image {
+  
+  height: 50px; /* adjust as needed */
+  width: 50px;
+  border-radius: 5%;
+  
+}
+.rectangle-Image{
+  
+  height: 40px; /* adjust as needed */
+  width: 40px;
+  
+
+}
+.square-Image{
+ 
+  height: 40px; /* adjust as needed */
+  width: 40px;
+  
+}
+.triangle-Image{
+  
+  height: 40px; /* adjust as needed */
+  width: 40px;
+  
+
+}
+.active-tool {
+  background-color: #4caf50;
+  color: white;
+  border: 2px solid #388e3c;
+  border-radius: 8px;
+}
+.settings-section{
+  color: black;
+}
+.download-section {
+  margin-top: 10px;
+}
+
+.download-section button {
+  padding: 8px 14px;
+  background-color: #2196f3;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.download-section button:hover {
+  background-color: #0b7dda;
+}
+
+
+
