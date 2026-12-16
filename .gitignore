@@ -26,5 +26,6 @@ dist-ssr
 # Test & env artifacts
 .env
 server/node_modules
+server/.pglite
 playwright-report
 test-results

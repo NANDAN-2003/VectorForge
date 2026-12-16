@@ -1,19 +1,19 @@
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
-import { createPgDatabase, runMigrations } from './db/database.js';
+import { connectDatabaseWithMigrations } from './db/database.js';
+import { formatErrorMessage } from './utils/errors.js';
 import { logger } from './utils/logger.js';
 
 async function start() {
   const config = loadConfig();
-  const db = createPgDatabase(config.databaseUrl);
-
-  await runMigrations(db);
+  const { db, driver } = await connectDatabaseWithMigrations(config);
 
   const app = createApp(db, config);
   const server = app.listen(config.port, () => {
     logger.info('VectorForge API server listening', {
       port: config.port,
       env: config.nodeEnv,
+      dbDriver: driver,
       clientOrigin: config.clientOrigin,
     });
   });
@@ -31,6 +31,6 @@ async function start() {
 }
 
 start().catch((err) => {
-  console.error('Fatal server startup error:', err.message);
+  console.error('Fatal server startup error:', formatErrorMessage(err));
   process.exit(1);
 });

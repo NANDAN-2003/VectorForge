@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import { withTransaction } from '../src/db/database.js';
+import { formatErrorMessage } from '../src/utils/errors.js';
 import { createTestPgDb } from './testDb.js';
 
 const testConfig = {
@@ -21,10 +23,10 @@ describe('VectorForge Backend API, Auth, Persistence & SVG Security', () => {
   beforeAll(async () => {
     db = await createTestPgDb();
     app = createApp(db, testConfig);
-  });
+  }, 30000);
 
   afterAll(async () => {
-    await db.close();
+    await db?.close();
   });
 
   it('GET /api/health confirms PostgreSQL connectivity', async () => {
@@ -258,5 +260,22 @@ describe('VectorForge Backend API, Auth, Persistence & SVG Security', () => {
     expect(fpExisting.status).toBe(200);
     expect(fpMissing.status).toBe(200);
     expect(fpExisting.body.message).toBe(fpMissing.body.message);
+  });
+
+  it('formats AggregateError without empty message and serializes concurrent PGlite transactions', async () => {
+    const agg = new AggregateError(
+      [new Error('connect ECONNREFUSED ::1:5432'), new Error('connect ETIMEDOUT 127.0.0.1:5432')],
+      '',
+    );
+    agg.code = 'ECONNREFUSED';
+    expect(formatErrorMessage(agg)).toBe(
+      'ECONNREFUSED: connect ECONNREFUSED ::1:5432; connect ETIMEDOUT 127.0.0.1:5432',
+    );
+
+    const results = await Promise.all([
+      withTransaction(db, async (client) => (await client.query('SELECT 1 AS n')).rows[0].n),
+      withTransaction(db, async (client) => (await client.query('SELECT 2 AS n')).rows[0].n),
+    ]);
+    expect(results).toEqual([1, 2]);
   });
 });

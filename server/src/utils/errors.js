@@ -39,6 +39,16 @@ export class ConflictError extends AppError {
   }
 }
 
+export function formatErrorMessage(err) {
+  if (!err) return 'Unknown error';
+  if (err.message) return err.message;
+  if (Array.isArray(err.errors) && err.errors.length > 0) {
+    const inner = err.errors.map((item) => item?.message || item?.code).filter(Boolean).join('; ');
+    if (inner) return `${err.code ? `${err.code}: ` : ''}${inner}`;
+  }
+  return err.code || err.name || String(err);
+}
+
 export function errorMiddleware(err, req, res, _next) {
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({
@@ -65,7 +75,7 @@ export function errorMiddleware(err, req, res, _next) {
   logger.error('Unhandled server error', {
     path: req.path,
     method: req.method,
-    errorMessage: err?.message,
+    errorMessage: formatErrorMessage(err),
   });
 
   return res.status(500).json({

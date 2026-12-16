@@ -1,19 +1,19 @@
 import { loadConfig } from '../config.js';
-import { createPgDatabase, runMigrations } from './database.js';
+import { connectDatabaseWithMigrations } from './database.js';
+import { formatErrorMessage } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 
 async function main() {
   const config = loadConfig();
-  const db = createPgDatabase(config.databaseUrl);
+  const { db, driver } = await connectDatabaseWithMigrations(config);
   try {
-    await runMigrations(db);
-    logger.info('Database migrations applied successfully.');
+    logger.info('Database migrations applied successfully.', { dbDriver: driver });
   } finally {
     await db.close();
   }
 }
 
 main().catch((err) => {
-  console.error('Migration failed:', err.message);
+  console.error('Migration failed:', formatErrorMessage(err));
   process.exit(1);
 });
