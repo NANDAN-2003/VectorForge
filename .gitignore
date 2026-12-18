@@ -25,7 +25,12 @@ dist-ssr
 
 # Test & env artifacts
 .env
+.env*.local
+.vercel
 server/node_modules
 server/.pglite
 playwright-report
 test-results
+
+.vercel
+.env*

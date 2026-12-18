@@ -11,10 +11,16 @@ const CONNECTION_ERROR_CODES = new Set(['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND'
 export function createPgDatabase(databaseUrl, { connectionTimeoutMillis = 5000 } = {}) {
   const pool = new pg.Pool({
     connectionString: databaseUrl,
-    max: 15,
+    max: process.env.VERCEL === '1' ? 10 : 15,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis,
   });
+
+  if (process.env.VERCEL === '1') {
+    import('@vercel/functions')
+      .then(({ attachDatabasePool }) => attachDatabasePool(pool))
+      .catch(() => {});
+  }
 
   return {
     query: (text, params) => pool.query(text, params),
@@ -37,7 +43,8 @@ function isConnectionError(err) {
  * Serializes queries and transactions so concurrent HTTP requests never interleave on the single WASM connection.
  */
 export async function createPgliteDatabase(dataDir = undefined) {
-  const { PGlite } = await import('@electric-sql/pglite');
+  const pglitePkg = '@electric-sql/pglite';
+  const { PGlite } = await import(/* @vite-ignore */ pglitePkg);
   if (dataDir) {
     await fs.mkdir(dataDir, { recursive: true });
   }
@@ -108,8 +115,12 @@ export async function connectDatabaseWithMigrations(config) {
     return { db, driver: 'pglite' };
   }
 
+  if (config.isProd && config.hasExplicitDatabaseUrl === false) {
+    throw new Error('DATABASE_URL (or POSTGRES_URL) must be set in production.');
+  }
+
   const pgDb = createPgDatabase(config.databaseUrl, {
-    connectionTimeoutMillis: config.isProd ? 5000 : 1500,
+    connectionTimeoutMillis: config.isProd ? 10000 : 1500,
   });
 
   try {
@@ -174,6 +185,6 @@ export async function runMigrations(db) {
     const sql = await fs.readFile(path.join(MIGRATIONS_DIR, file), 'utf8');
     // Execute migration statements cleanly (compatible with both pg and PGlite)
     await db.query(sql);
-    await db.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [file]);
+    await db.query('INSERT INTO schema_migrations (filename) VALUES ($1) ON CONFLICT (filename) DO NOTHING', [file]);
   }
 }

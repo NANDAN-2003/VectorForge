@@ -13,6 +13,8 @@ export function createApp(db, config) {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
+  const allowedOrigins = config.allowedOrigins?.length ? config.allowedOrigins : [config.clientOrigin];
+
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -21,7 +23,7 @@ export function createApp(db, config) {
           scriptSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", 'data:', 'blob:'],
-          connectSrc: ["'self'", config.clientOrigin],
+          connectSrc: ["'self'", ...allowedOrigins],
           fontSrc: ["'self'", 'data:'],
           objectSrc: ["'none'"],
           frameAncestors: ["'none'"],
@@ -35,7 +37,12 @@ export function createApp(db, config) {
 
   app.use(
     cors({
-      origin: config.clientOrigin,
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(null, false);
+      },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'X-CSRF-Token'],

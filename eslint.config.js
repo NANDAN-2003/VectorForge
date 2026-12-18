@@ -31,7 +31,7 @@ export default [
     },
   },
   {
-    files: ['server/**/*.js'],
+    files: ['server/**/*.js', 'api/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       globals: globals.node,
